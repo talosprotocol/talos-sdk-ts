@@ -22,9 +22,16 @@ function expectedContractManifestHash(): string {
   return digest;
 }
 
+function expectedSdkVersion(): string {
+  const packageJsonUrl = new URL("../package.json", import.meta.url);
+  const packageJsonPath = fileURLToPath(packageJsonUrl);
+  const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf-8"));
+  return packageJson.version;
+}
+
 describe("version exports", () => {
   it("exports pinned SDK version metadata", () => {
-    expect(SDK_VERSION).toBe("1.0.0");
+    expect(SDK_VERSION).toBe(expectedSdkVersion());
     expect(SUPPORTED_PROTOCOL_RANGE).toEqual(["1.0", "1.x"]);
   });
 

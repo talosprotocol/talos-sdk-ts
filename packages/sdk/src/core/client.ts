@@ -20,7 +20,11 @@ export class TalosClient {
   private connected = false;
   private sessionId?: string;
   private correlationCounter = 0;
-  private pendingRequests = new Map<string, { resolve: (val: any) => void, reject: (err: Error) => void, timeout: any }>();
+  private pendingRequests = new Map<string, {
+    resolve: (val: Record<string, unknown>) => void;
+    reject: (err: Error) => void;
+    timeout: ReturnType<typeof setTimeout>;
+  }>();
 
   /**
    * Create a new TalosClient.
@@ -53,7 +57,7 @@ export class TalosClient {
     return new Promise((resolve, reject) => {
       try {
         const wsUrl = this.gatewayUrl.replace(/^http/, 'ws');
-        this.socket = new (globalThis.WebSocket as any)(wsUrl, ["talos.1.0"]);
+        this.socket = new WebSocket(wsUrl, ["talos.1.0"]);
         
         const timeout = setTimeout(() => {
           this.socket?.close();
@@ -62,15 +66,18 @@ export class TalosClient {
 
         this.socket!.onopen = () => {
           // Send an initialization frame as part of the handshake
-          this.socket!.send(JSON.stringify({ type: "init", did: this.wallet.did }));
+          this.socket!.send(JSON.stringify({ type: "init", did: this.wallet.toDid() }));
         };
 
-        this.socket!.onerror = (event: any) => {
+        this.socket!.onerror = (event: Event) => {
           clearTimeout(timeout);
-          reject(new TalosTransportError(`WebSocket error: ${event.message || 'Unknown error'}`));
+          const message = "message" in event && typeof event.message === "string"
+            ? event.message
+            : undefined;
+          reject(new TalosTransportError(`WebSocket error: ${message || "Unknown error"}`));
         };
 
-        this.socket!.onmessage = (event) => {
+        this.socket!.onmessage = (event: MessageEvent) => {
           try {
             const message = JSON.parse(event.data.toString());
             
@@ -105,21 +112,6 @@ export class TalosClient {
         reject(err);
       }
     });
-  }
-
-  private handleMessage(data: any) {
-    try {
-      const message = JSON.parse(data.toString());
-      const correlationId = message.correlationId;
-      if (correlationId && this.pendingRequests.has(correlationId)) {
-        const { resolve, timeout } = this.pendingRequests.get(correlationId)!;
-        clearTimeout(timeout);
-        this.pendingRequests.delete(correlationId);
-        resolve(message);
-      }
-    } catch (err) {
-      console.error("Failed to handle WebSocket message:", err);
-    }
   }
 
   private cleanupPending(error: Error) {
