@@ -252,3 +252,5 @@ npm run format
 ## License
 
 Licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+
+The SDK exports `SDK_VERSION` from the published `@talosprotocol/sdk` package metadata. Its version can differ from the workspace version. Use `SUPPORTED_PROTOCOL_RANGE` for protocol compatibility.

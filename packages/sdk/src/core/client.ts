@@ -62,7 +62,7 @@ export class TalosClient {
 
         this.socket!.onopen = () => {
           // Send an initialization frame as part of the handshake
-          this.socket!.send(JSON.stringify({ type: "init", did: this.wallet.did }));
+          this.socket!.send(JSON.stringify({ type: "init", did: this.wallet.toDid() }));
         };
 
         this.socket!.onerror = (event: any) => {
