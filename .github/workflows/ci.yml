@@ -44,13 +44,38 @@ jobs:
     test:
         name: Test
         runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: sdks/typescript
         steps:
             - uses: actions/checkout@v4
+              with:
+                  path: sdks/typescript
+                  persist-credentials: false
+
+            - uses: actions/checkout@v4
+              with:
+                  repository: talosprotocol/talos-contracts
+                  ref: c5f90430da9e2356a1a3d0c78031ff0e885d1cbd
+                  path: contracts
+                  persist-credentials: false
+
+            - uses: actions/checkout@v4
+              with:
+                  repository: talosprotocol/talos-sdk-py
+                  ref: efbb270f24f1ece443213c567f26ddb979b1411e
+                  path: sdks/python
+                  persist-credentials: false
+
+            - uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
 
             - uses: actions/setup-node@v4
               with:
                   node-version: "20"
                   cache: "npm"
+                  cache-dependency-path: sdks/typescript/package-lock.json
 
             - name: Install dependencies
               run: npm ci

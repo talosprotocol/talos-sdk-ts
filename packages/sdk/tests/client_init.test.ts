@@ -30,3 +30,17 @@ it("includes the wallet DID in the client initialization frame", async () => {
   await client.connect();
   expect(sent).toHaveBeenCalledWith({ type: "init", did: wallet.toDid() });
 });
+
+it("rejects the handshake when the socket reports a plain error event", async () => {
+  class FailedSocket {
+    onerror?: (event: Event) => void;
+
+    constructor() {
+      queueMicrotask(() => this.onerror?.(new Event("error")));
+    }
+  }
+
+  vi.stubGlobal("WebSocket", FailedSocket);
+  const client = new TalosClient("https://example.test", Wallet.generate("Test"));
+  await expect(client.connect()).rejects.toThrow("WebSocket error: Unknown error");
+});
